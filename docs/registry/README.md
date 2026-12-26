@@ -5,9 +5,31 @@ Enable **Settings → Actions → General → Allow GitHub Actions to create and
 pull requests**. Maintainers still review and merge registration PRs. Register
 dependencies before dependent releases.
 
-The root action creates `registry/`, `package_db/`, and `dll_db/` on first
-registration. Existing registries use the same directories. DLL releases use
-`dll_db/plugin_list_index.txt` and `dll_db/packages/<owner>/<repository>.json`.
+## Initialize the registry
+
+Run these commands in a **new registry repository**. The publisher metadata
+check requires `package_db/mod_list_index.txt` even before the first pak or
+when you publish only DLLs.
+
+```sh
+mkdir -p registry package_db dll_db
+touch registry/.gitkeep package_db/mod_list_index.txt dll_db/plugin_list_index.txt
+git add registry/.gitkeep package_db/mod_list_index.txt dll_db/plugin_list_index.txt
+git commit -m "Initialize registry indexes"
+```
+
+The placeholder keeps `registry/` in Git. The PR workflow stages all three
+directories even when the first request adds only a DLL.
+
+Put the indexes and workflows below on the default branch before accepting
+requests. Registration writes package files under `package_db/packages/` or
+`dll_db/packages/` and pak repository records in `registry/`. Keep existing
+indexes when upgrading. For your own registry, publishers must set
+`registry_repository` and `registry_ref` in their [metadata checks](../plugin/README.md#metadata-workflow).
+
+The examples use the `v1` tag. For a pinned deployment replace **both** `@v1`
+and `tool_ref: v1` with the same reviewed revision. Omitting `tool_ref` checks
+out the implementation from `main`.
 
 ## Process issues
 
@@ -42,15 +64,17 @@ concurrency:
   cancel-in-progress: false
 jobs:
   register:
-    uses: Chiv2-Community/zero-infra-mod-registry/.github/workflows/register-release.yml@main
+    uses: Chiv2-Community/zero-infra-mod-registry/.github/workflows/register-release.yml@v1
     with:
       registry_branch: main
-      tool_ref: main
+      tool_ref: v1
 ```
 
 ### Issue payload
 
-Requests contain a fenced JSON block identifying one published release.
+Put one published release in the first fenced JSON block in the issue body.
+Use a separate issue per asset kind. A release must have exactly one lowercase
+`.pak` asset for pak registration. For multiple DLLs, specify which one to register.
 
 | Field | Example | Requirement | Description |
 |---|---|---|---|
@@ -69,12 +93,29 @@ Requests contain a fenced JSON block identifying one published release.
 ```
 ````
 
+For a DLL request, use a block like this:
+
+````text
+```json
+{
+  "action": "add-dll-release",
+  "repo_url": "https://github.com/Owner/Plugin",
+  "release_tag": "v1.0.0",
+  "dll_file": "Plugin.dll"
+}
+```
+````
+
+The workflow translates `dll_file` to the root action's `release_asset_name`.
+For issue templates, see [C2ModRegistry](https://github.com/Chiv2-Community/C2ModRegistry/tree/main/.github/ISSUE_TEMPLATE).
+
 ## Validate pull requests
 
 This checks the PR merge snapshot, dependencies, indexes and downloaded DLL
-hashes/sizes. Require this check for human-created PRs. PRs created using
-`GITHUB_TOKEN` do not trigger another workflow run; the issue workflow validates
-them before opening the PR.
+hashes/sizes. The issue workflow also validates the files before opening a PR.
+For PRs created with `GITHUB_TOKEN`, GitHub can [require approval to run PR workflows](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow#triggering-a-workflow-from-a-workflow).
+Review the changes first. If prompted, a maintainer with write access can select
+**Approve workflows to run**. Check the result before merging.
 
 | Input | Type | Default | Example | Description |
 |---|---|---|---|---|
@@ -91,9 +132,9 @@ permissions:
   contents: read
 jobs:
   validate:
-    uses: Chiv2-Community/zero-infra-mod-registry/.github/workflows/validate-registry.yml@main
+    uses: Chiv2-Community/zero-infra-mod-registry/.github/workflows/validate-registry.yml@v1
     with:
-      tool_ref: main
+      tool_ref: v1
 ```
 
 ## Publish
@@ -116,7 +157,8 @@ The first command previews changes. `--write` updates
 `package_db/packages/<owner>/<repo>.json` and `dll_db/packages/<owner>/<repo>.json`.
 Each release's `info.version` is inferred from its tag, stripping a leading `v`;
 `latest_release_info.version` comes from the newest metadata-bearing release by
-publication date. Missing or null versions are filled; matching versions are
+stored `release_date` (pak asset update time or DLL release publication time).
+Missing or null versions are filled; matching versions are
 preserved. Packages use the same model serializer as registration: four-space
 indentation for mods and two spaces for plugins, with schema defaults and
 dependency compatibility aliases normalized in the usual way. Release contents
@@ -133,9 +175,8 @@ multi-file transaction. Stop registry writers and run on a clean branch or backu
 Review the diff and run normal registry validation before publishing. Repeating
 the migration leaves already migrated files unchanged.
 
-Published launcher releases are unaffected by the added fields. Unreleased launcher
-code needs [a compatibility update](https://github.com/Chiv2-Community/UnchainedLauncher/issues/183);
-this does not block migration or publishing.
+Before publishing a migrated registry, check that your clients accept the
+added `version` fields. See the [launcher compatibility issue](https://github.com/Chiv2-Community/UnchainedLauncher/issues/183).
 
 ## Optional automated publishing
 

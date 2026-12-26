@@ -2,11 +2,26 @@
 
 1. Add [`mod.json`](../../schemas/mod.schema.json) at the repository root. Include
    name, description, authors and dependency declarations required by the schema.
-2. Validate metadata before publishing.
-3. Tag a semantic version release and upload the `.pak` asset. A release-asset
+2. Commit the file and [validate metadata](#metadata-workflow) before tagging.
+3. Publish a semantic version tag and attach exactly one file ending in lowercase `.pak`. A release-asset
    `mod.json` overrides metadata committed at the tag. The registry scans pak
    assets to generate manifests.
-4. Request registration after publishing. Each release requires approval.
+4. Submit a [registration issue](../registry/README.md#issue-payload) for each
+   published release. Each version needs separate maintainer approval.
+
+For a mod without dependencies, start with:
+
+```json
+{
+  "name": "Practice Yard",
+  "description": "A small practice map.",
+  "authors": ["Your name"],
+  "mod_dependencies": []
+}
+```
+
+The registry supplies `repo_url` and scans the pak for maps and blueprints.
+For media, use `icon_url` and an array of screenshot URLs in `image_urls`.
 
 ## Version
 
@@ -21,7 +36,9 @@ it must be an unprefixed semantic version matching
 the release tag after stripping its leading `v`. A `v` prefix in the metadata
 version is rejected. Prerelease and build
 identifiers must match too. Mismatches fail before pak download or scanning.
-Release tags still determine version ordering and dependency resolution.
+The registry matches dependency requirements against release tags. For pak
+`latest_release_info`, it uses the newest pak asset update time, which may
+differ from the order of the version numbers.
 The metadata validation action has no release tag to compare against.
 
 ## Dependencies and backward compatibility
@@ -33,6 +50,10 @@ Use `mod_dependencies` for pak mods and `plugin_dependencies` for DLL plugins.
 If both are present, their lists are combined, deduplicating repository/version
 pairs case-insensitively by repository URL.
 
+Each dependency has a `repo_url` such as `https://github.com/Owner/Library`
+and a `version` requirement such as `1.2.3`, `^1.2.3` or `>=1.2.3,<2.0.0`.
+Register a matching version before validating the dependent mod.
+
 Serialized pak releases and `latest_release_info` include both `mod_dependencies`
 and an identical `dependencies` list for older clients, including when empty.
 `plugin_dependencies` remain separate; they are never copied to `dependencies`.
@@ -40,8 +61,10 @@ Existing registry files receive the alias when rewritten, not by validation alon
 
 ## Metadata workflow
 
-The action validates metadata schemas and registered dependency versions. Make
-the publishing job depend on validation. For all options, see the
+The action validates metadata schemas and registered dependency versions.
+The standalone workflow below reports results on pushes and pull requests.
+To block a release on failure, include the `validate` job in the release
+workflow and set `needs: validate` on its publishing job. For all options, see the
 [metadata action inputs](../plugin/README.md#metadata-workflow).
 
 | Input | Type | Default | Example | Description |
@@ -62,7 +85,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: Chiv2-Community/zero-infra-mod-registry/actions/validate-metadata@main
+      - uses: Chiv2-Community/zero-infra-mod-registry/actions/validate-metadata@v1
         with:
           mod_file: mod.json
 ```
@@ -96,7 +119,7 @@ request-registration:
     group: registry-release-${{ github.ref }}
     cancel-in-progress: false
   steps:
-    - uses: Chiv2-Community/zero-infra-mod-registry/actions/automated-publish@prepare-v1
+    - uses: Chiv2-Community/zero-infra-mod-registry/actions/automated-publish@v1
       with:
         endpoint: https://registry.example.com/registrations
         kind: mod

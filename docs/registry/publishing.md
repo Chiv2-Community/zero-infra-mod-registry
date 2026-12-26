@@ -34,10 +34,10 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish:
-    uses: Chiv2-Community/zero-infra-mod-registry/.github/workflows/publish-registry.yml@main
+    uses: Chiv2-Community/zero-infra-mod-registry/.github/workflows/publish-registry.yml@v1
     with:
       target_branch: db
-      tool_ref: main
+      tool_ref: v1
 ```
 
 ## Branch action
@@ -59,13 +59,14 @@ steps:
   - uses: actions/checkout@v4
     with:
       fetch-depth: 0
-  - uses: Chiv2-Community/zero-infra-mod-registry@main
+  - uses: Chiv2-Community/zero-infra-mod-registry@v1
     with:
       command: validate
       verify_dll_downloads: 'true'
   - uses: actions/checkout@v4
     with:
       repository: Chiv2-Community/zero-infra-mod-registry
+      ref: v1
       path: .registry-tool
       persist-credentials: false
   - id: merge

@@ -152,7 +152,7 @@ request-registration:
     group: registry-release-${{ github.ref }}
     cancel-in-progress: false
   steps:
-    - uses: Chiv2-Community/zero-infra-mod-registry/actions/automated-publish@prepare-v1
+    - uses: Chiv2-Community/zero-infra-mod-registry/actions/automated-publish@v1
       with:
         endpoint: https://registry.example.com/registrations
         kind: plugin

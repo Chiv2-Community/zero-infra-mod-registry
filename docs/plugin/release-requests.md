@@ -2,7 +2,9 @@
 
 `actions/automated-publish` authenticates to `automated-registry-gateway` with
 GitHub OIDC. The gateway verifies the published release and asset, then creates a
-registry issue. Output: `issue_url`. Publishers need no custom secret.
+registry issue. Output `issue_url` links to the submitted request. Follow that
+issue to the approval PR; each version needs maintainer review. Publishers
+using the gateway need no custom secret.
 
 For plugins, `asset_name` becomes `dll_file` in the request. Mod registration scans
 the release's pak assets.
@@ -16,7 +18,8 @@ Serialize direct-mode requests for each repository/tag/kind with concurrency.
 Correct failures and reply `retry` on the issue. Maintainers
 review and merge the generated approval PR.
 
-Use your registry operator's HTTPS endpoint. Enable `id-token: write` on the job
+Replace `https://registry.example.com/registrations` with your registry
+operator's HTTPS endpoint. Enable `id-token: write` on the job
 and run it from the published tag. See [gateway deployment](../registry/automated-registry-gateway.md)
 for server setup and enrollment. Public repositories are supported.
 
@@ -45,7 +48,7 @@ request-registration:
     group: registry-release-${{ github.ref }}
     cancel-in-progress: false
   steps:
-    - uses: Chiv2-Community/zero-infra-mod-registry/actions/automated-publish@prepare-v1
+    - uses: Chiv2-Community/zero-infra-mod-registry/actions/automated-publish@v1
       with:
         endpoint: https://registry.example.com/registrations
         kind: plugin
@@ -77,7 +80,7 @@ request-registration:
     group: registry-release-${{ github.repository }}-${{ github.ref }}-${{ matrix.kind }}
     cancel-in-progress: false
   steps:
-    - uses: Chiv2-Community/zero-infra-mod-registry/actions/automated-publish@prepare-v1
+    - uses: Chiv2-Community/zero-infra-mod-registry/actions/automated-publish@v1
       with:
         endpoint: https://registry.example.com/registrations
         kind: ${{ matrix.kind }}
@@ -104,7 +107,7 @@ it as `REGISTRY_ISSUE_TOKEN`. Direct mode does not require `id-token: write`.
 
 ```yaml
 steps:
-  - uses: Chiv2-Community/zero-infra-mod-registry/actions/automated-publish@prepare-v1
+  - uses: Chiv2-Community/zero-infra-mod-registry/actions/automated-publish@v1
     with:
       kind: plugin
       asset_name: Plugin.dll
