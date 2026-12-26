@@ -5,6 +5,16 @@ the assets; a registry repository stores metadata, dependency versions, download
 URLs, hashes and sizes. GitHub Actions validate registration requests and open
 approval pull requests. Clients read the committed indexes and package files.
 
+## Start here
+
+- **Publish a release:** Prepare a [pak mod](docs/mod/README.md) or
+  [DLL plugin](docs/plugin/README.md). For Chivalry 2, submit the published
+  release to [C2ModRegistry](https://github.com/Chiv2-Community/C2ModRegistry#register-a-release).
+- **Operate a registry:** [Initialize the index and configure the workflows](docs/registry/README.md).
+  Manual issue submission works without a gateway.
+- **Check a local copy:** [Run the CLI against a registry checkout](docs/registry/actions.md#cli).
+  This repository contains the tools; the indexes live in the registry.
+
 ## Architecture
 
 ```mermaid
@@ -62,10 +72,10 @@ See [gateway setup](docs/registry/automated-registry-gateway.md).
 | `.github/workflows/publish-registry.yml` | Validate and publish to a consumer branch | [Publishing](docs/registry/publishing.md) |
 | `.github/workflows/publish-automated-registry-gateway.yml` | Test and publish the optional Python gateway image to GHCR | [Gateway setup](docs/registry/automated-registry-gateway.md#image-publication) |
 
-Start with [registry setup](docs/registry/README.md), [plugin setup](docs/plugin/README.md),
-or [mod setup](docs/mod/README.md). Examples use branch references; pin production
-references to a commit SHA. The new automated components target `prepare-v1`.
-For reusable workflows, pin `tool_ref` to the same SHA.
+Examples use the floating `v1` tag used by C2ModRegistry. For reproducible
+deployments pin each action and workflow to a reviewed commit SHA. Set
+`tool_ref` to that same SHA: reusable workflows check out their implementation
+separately. `registry_ref` selects the dependency database, independently.
 
 ## GitHub App setup (optional gateway)
 
